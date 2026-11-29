@@ -1,5 +1,12 @@
 # Change Logs
 
+## v0.0.4
+
+ - support `tag` in the palette: when any palette color has a tag, items are colored by name ( the whole palette goes to
+   tint ), so a tag sets the color of that item. without tags, colors still follow the position ( cumulative share in 5 steps )
+ - links use the same color as their bar
+ - add `palette:tag` test case
+
 ## v0.0.3
 
  - extend the lite base ( `@makechart/base` `lite/index.html`, no d3 ): needs `@makechart/base` >= 0.2.0
