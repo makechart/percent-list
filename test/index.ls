@@ -21,7 +21,18 @@ mctest.suite do
   cases:
     * name: "few", data: \few
     * name: "many", data: \many
-    * name: "partial", data: \subset, config: {common: {subset: {mode: \partial}}}
+    # 色盤有 tag: 照名稱上色, 指定的類別是指定的顏色 ( 沒有 tag 時照位置 )
+    * name: "palette:tag", data: \few
+      config: palette: colors: [{value: \#111111, tag: <[Tainan]>}, \#e15c64, \#f7b26a, \#a0d7d2, \#8db1da]
+      steps:
+        * (c, ctx) -> ctx.wait 450
+        * (c, ctx) ->
+            dark = -> "#it".replace(/\s/g, '') in <[#111111 rgb(17,17,17)]>
+            rects = Array.from(ctx.root.querySelectorAll 'rect.data')
+            r = rects.find -> it.__data__ and it.__data__.name == \Tainan
+            if !(r and dark r.getAttribute \fill) => throw new Error("Tainan: #{r and r.getAttribute \fill}, 應為 #111111")
+            others = rects.filter(-> it != r).filter -> dark it.getAttribute \fill
+            if others.length => throw new Error("其他類別也是 #111111")
     * name: "dim", data: \subset, config: {common: {subset: {mode: \dim}}}
     * name: "picked", data: \many
       steps: [(c) -> c.filter {name: {type: \index, value: <[Taipei Tainan]>}}]

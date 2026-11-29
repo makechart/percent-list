@@ -101,9 +101,11 @@ mod = ({context, t}) ->
     # partial: 每一條色塊沿寬度切, 左邊那段是被選中的部分. 色塊的高度 ( 也就是占比 )
     # 來自未篩選的全體, 所以別張圖的篩選不會讓這裡的項目消失或重排
     partial = (@subset.mode! == \partial) and !!@_subset
-    color-of = (d, i) -> tint.get Math.ceil(((d.offset + d.value/2) / total) * 5)
+    # 預設照位置 ( 累積占比分 5 段 ) 上色. 色盤有 tag 時改照名稱上色, tag 才能指定類別的顏色 ( 整個色盤交給 tint, 不只色碼 )
+    tagged = !!(@cfg? and @cfg.palette and (@cfg.palette.colors or []).some(-> it and it.tag and it.tag.length))
+    color-of = (d, i) -> if tagged => tint.get(d.name) else tint.get Math.ceil(((d.offset + d.value/2) / total) * 5)
     ratio-of = (d) -> if !(d.subset and d.value) => 0 else (0 >? ((d.subset.value or 0) / d.value) <? 1)
-    if @cfg? and @cfg.palette => @tint.set(@cfg.palette.colors.map -> it.value or it)
+    if @cfg? and @cfg.palette => @tint.set(if tagged => @cfg.palette else @cfg.palette.colors.map -> it.value or it)
     box = @layout.get-box \view
     offset = 0
     if (@idx?) and nboxes.length =>
@@ -169,7 +171,7 @@ mod = ({context, t}) ->
       n.setAttribute \stroke-width, 1
     pj.nodes.map (n, i) ->
       d = n.__data__
-      n.setAttribute \stroke, tint.get Math.ceil(((d.offset + d.value/2) / total) * 5)
+      n.setAttribute \stroke, color-of d
       x0 = 0
       x1 = lbox.width / 10
       x2 = 9 * lbox.width / 10
