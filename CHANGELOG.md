@@ -1,5 +1,10 @@
 # Change Logs
 
+## v0.0.5
+
+ - specify the `@makechart/base` version in `extend` ( `^0.2.2` ), instead of always loading the latest base ( main )
+
+
 ## v0.0.4
 
  - support `tag` in the palette: when any palette color has a tag, items are colored by name ( the whole palette goes to
