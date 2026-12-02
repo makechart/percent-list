@@ -58,8 +58,6 @@ mod = ({context, t}) ->
           if (sum / total) > (@cfg.collapse.threshold or 0.75) => break
         other = @parsed.splice(idx + 1)
         if other.length => @parsed.push {name: t("other"), value: other.reduce(((a,b) -> a + b.value),0)}
-    @tint.reset!
-    @parsed.map ~> @tint.get(it.name or it._idx)
 
     offset = 0
     for i from 0 til @parsed.length =>
@@ -105,7 +103,13 @@ mod = ({context, t}) ->
     tagged = !!(@cfg? and @cfg.palette and (@cfg.palette.colors or []).some(-> it and it.tag and it.tag.length))
     color-of = (d, i) -> if tagged => tint.get(d.name) else tint.get Math.ceil(((d.offset + d.value/2) / total) * 5)
     ratio-of = (d) -> if !(d.subset and d.value) => 0 else (0 >? ((d.subset.value or 0) / d.value) <? 1)
+    # 每次畫都依目前的色盤重新分配 ( 換色盤只會重畫, 不會再 parse ): reset → set → 依順序先分好.
+    # 有 tag: 照名稱 ( 資料順序 ), tag 指定的在 set 時先佔好. 沒有: 5 段依序拿前 5 色,
+    # 名稱不能先佔色號, 不然 5 段只好拿內插出來的顏色, 還會隨項目數量變
+    @tint.reset!
     if @cfg? and @cfg.palette => @tint.set(if tagged => @cfg.palette else @cfg.palette.colors.map -> it.value or it)
+    if tagged => @parsed.map ~> @tint.get it.name
+    else [1 to 5].map ~> @tint.get it
     box = @layout.get-box \view
     offset = 0
     if (@idx?) and nboxes.length =>
