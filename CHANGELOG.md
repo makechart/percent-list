@@ -15,6 +15,7 @@
  - add `tabinfo` for the `bar`, `link` and `label` sections
  - add style presets ( `styles` ): default, cards, straight, swatch, ribbon. palette tags still decide the colors of tagged items
  - add test cases for each style ( `style-<id>`, with palette tags too ) and for each new option
+ - upgrade `@plotdb/srcbuild` to `^0.1.13` and `@makechart/viewer` to `^0.0.10`, and override `@xlfont/choose` / `@xlfont/load` ( and the srcbuild under `@makechart/base` ) to newer versions, so `npm audit` reports nothing above moderate. build output is unchanged
 
 ## v0.0.6
 
