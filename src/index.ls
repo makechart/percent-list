@@ -13,6 +13,30 @@ mod = ({context, t}) ->
   {chart,wrapSvgText} = context
   {scale: Scale, debounce, anim: {join}} = chart.utils
   svgns = "http://www.w3.org/2000/svg"
+  # 顏色 -> [r, g, b] ( 0~255 ), 交給 canvas 正規化各種寫法. 解析不了回傳 null
+  ctx2d = document.createElement(\canvas).getContext(\2d)
+  rgb-of = (c) ->
+    if !c or c in <[transparent currentColor none]> => return null
+    ctx2d.fillStyle = \#000
+    ctx2d.fillStyle = c
+    v = ctx2d.fillStyle
+    if (m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec v) => return [1 2 3].map -> parseInt m[it], 16
+    if (m = /^rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/.exec v) =>
+      return if m.4? and +m.4 == 0 => null else [1 2 3].map -> +m[it]
+    null
+  luma = (c) ->
+    l = c.map -> v = it / 255; if v <= 0.03928 => v / 12.92 else Math.pow((v + 0.055) / 1.055, 2.4)
+    0.2126 * l.0 + 0.7152 * l.1 + 0.0722 * l.2
+  # 標籤用色塊顏色時, 太淡的顏色在淺色底上看不清楚: 逐步加深到亮度 0.3 以下 ( 對白底約 3:1 ).
+  # 背景是深色時不動
+  readable = (c, bg) ->
+    if !(v = rgb-of c) => return c
+    if (b = rgb-of bg) and luma(b) < 0.5 => return c
+    if luma(v) <= 0.3 => return c
+    for i from 0 til 20
+      v = v.map -> it * 0.92
+      if luma(v) <= 0.3 => break
+    "rgb(#{v.map(-> Math.round it).join ','})"
   cfg = chart.utils.config.from({
     preset: \default
     label: \label
@@ -36,7 +60,7 @@ mod = ({context, t}) ->
       value-format: type: \format, default: '', desc: {en: "number format of the value; empty shows numbers as is", "zh-TW": "數值的格式；空白表示照原樣顯示"}
       position: type: \choice, values: <[right left]>, default: \right, desc: {en: "put the labels on the right or the left of the bar", "zh-TW": "標籤放在色塊的右邊或左邊"}
       color: type: \color, default: \currentColor, desc: {en: "color of the label text", "zh-TW": "標籤文字的顏色"}
-      follow-bar: type: \boolean, default: false, desc: {en: "use the color of each bar for its label, instead of the label color", "zh-TW": "標籤文字改用各自色塊的顏色，不用上面的標籤顏色"}
+      follow-bar: type: \boolean, default: false, desc: {en: "use the color of each bar for its label, instead of the label color; colors too light to read are darkened", "zh-TW": "標籤文字改用各自色塊的顏色，不用上面的標籤顏色；太淡看不清的顏色會自動加深"}
   sample: ->
     raw: [
       "Bachchan Pandey", "The Good Maharaja", "Ramprasad Ki Tehrvi",
@@ -45,7 +69,8 @@ mod = ({context, t}) ->
       "Hum Bhi Akele Tum Bhi Akele", "Radhe", "Shaadisthan",
       "Chandigarh Kare Aashiqui", "Gangubai Kathiawadi", "Attack",
       "The Battle of Bhima Koregaon", "Tadap", "Looop Lapeta"
-      ].map (val) ~> {val: Math.random!, name: val}
+      # 固定的數值 ( 不用亂數 ), 樣式縮圖與 og 圖每次產生才會一樣
+      ].map (val, i) ~> {val: [97 88 81 74 66 59 52 47 41 36 31 26 22 18 14 10 7][i], name: val}
     binding:
       name: {key: \name}
       value: {key: \val}
@@ -228,7 +253,7 @@ mod = ({context, t}) ->
     lj.nodes.map (n, i) ->
       d = n.__data__
       # 文字顏色: 預設 ( currentColor ) 不設 fill, 沿用外層的文字顏色
-      fill = if lc.follow-bar => color-of(d, i) else if lc.color and lc.color != \currentColor => lc.color else null
+      fill = if lc.follow-bar => readable(color-of(d, i), cfg.background) else if lc.color and lc.color != \currentColor => lc.color else null
       if fill => n.setAttribute \fill, fill else n.removeAttribute \fill
       if resized or n._text != d.text =>
         n._text = d.text

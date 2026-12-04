@@ -2,6 +2,7 @@
 
 ## v0.1.0
 
+ - `sample` uses fixed values instead of random ones, so style thumbnails and og images are the same every time
  - add appearance options. all defaults keep the current look, so existing snapshots are unchanged:
    - `bar.gap` ( gap between bars, default 1 ), `bar.radius` ( corner radius, default 0 ),
      `bar.width` ( share of the free width for the bar column, relative to the labels, default 1 )
@@ -9,7 +10,8 @@
    - `label.show-name` / `label.show-percent` / `label.show-value`: what goes in a label ( default name and share )
    - `label.format` now takes effect: number format of the share, applied to a ratio from 0 to 1 ( default `.1%`, same output as before );
      `label.value-format` for the value ( default empty, as is )
-   - `label.position` ( `right` / `left` ), `label.color` ( default `currentColor` ) and `label.follow-bar` ( use the bar color for the label )
+   - `label.position` ( `right` / `left` ), `label.color` ( default `currentColor` ) and `label.follow-bar` ( use the bar color for the label;
+     colors too light to read on a light background are darkened )
  - add `tabinfo` for the `bar`, `link` and `label` sections
  - add style presets ( `styles` ): default, cards, straight, swatch, ribbon. palette tags still decide the colors of tagged items
  - add test cases for each style ( `style-<id>`, with palette tags too ) and for each new option
