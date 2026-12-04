@@ -31,4 +31,13 @@ div
         flex-direction: column
         justify-content: start
         align-items: start
+      // 標籤在左: 欄位左右對調 ( 標籤 | 連接線 | 色塊 ), 間距跟著換邊, 標籤靠右對齊連接線
+      &.label-left
+        flex-direction: row-reverse
+        & > [data-name=view], & > [data-name=link]
+          margin-right: 0
+          margin-left: .5em
+        & > [data-name=legend]
+          align-items: end
+          text-align: right
   script(type="@plotdb/block"): include:lsc index.ls

@@ -59,3 +59,62 @@ mctest.suite do
         for i from 1 to 4
           c.anim.step 70
           ctx.capture "t#{i * 70}"
+
+# 色盤有 tag 時, 指定的類別一定是指定的顏色 ( 套了樣式也一樣 )
+tag-palette = colors: [{value: \#111111, tag: <[Tainan]>}, \#e15c64, \#f7b26a, \#a0d7d2, \#8db1da]
+check-tag = (c, ctx) ->
+  dark = -> "#it".replace(/\s/g, '') in <[#111111 rgb(17,17,17)]>
+  rects = Array.from(ctx.root.querySelectorAll 'rect.data')
+  r = rects.find -> it.__data__ and it.__data__.name == \Tainan
+  if !(r and dark r.getAttribute \fill) => throw new Error("Tainan: #{r and r.getAttribute \fill}, 應為 #111111")
+  others = rects.filter(-> it != r).filter -> dark it.getAttribute \fill
+  if others.length => throw new Error("其他類別也是 #111111")
+
+# 樣式預設集: 每個樣式一個 case, 套用方式比照編輯器 ( 合併 config 後重畫 ). 每一步之後 mctest 會自己等畫面穩定
+style = (id) -> (c) ->
+  c.config c.mod.styles.find(-> it.id == id).config
+  c.resize!
+  c.render!
+mctest.suite do
+  size: [520, 360]
+  quiet: 500
+  data: {mid: mk(8)}
+  cases:
+    * name: "style-default", data: \mid, steps: style(\default)
+    * name: "style-cards", data: \mid, steps: style(\cards)
+    * name: "style-straight", data: \mid, steps: style(\straight)
+    * name: "style-swatch", data: \mid, steps: style(\swatch)
+    * name: "style-ribbon", data: \mid, steps: style(\ribbon)
+    # 樣式 + 有 tag 的色盤: 標籤同色的樣式, 色塊與標籤都要照 tag 上色
+    * name: "style-swatch:palette-tag", data: \mid, config: {palette: tag-palette}
+      steps:
+        * style(\swatch)
+        * check-tag
+        * (c, ctx) ->
+            g = Array.from(ctx.root.querySelectorAll 'g.label').find -> it.__data__ and it.__data__.name == \Tainan
+            if !(g and "#{g.getAttribute \fill}".replace(/\s/g, '') in <[#111111 rgb(17,17,17)]>) =>
+              throw new Error("Tainan 標籤: #{g and g.getAttribute \fill}, 應為 #111111")
+    * name: "style-cards:palette-tag", data: \mid, config: {palette: tag-palette}
+      steps: [style(\cards), check-tag]
+
+# 個別的外觀選項
+mctest.suite do
+  size: [520, 360]
+  quiet: 500
+  data: {mid: mk(8)}
+  cases:
+    * name: "bar-gap", data: \mid, config: {bar: {gap: 6}}
+    * name: "bar-radius", data: \mid, config: {bar: {gap: 4, radius: 8}}
+    * name: "bar-width-narrow", data: \mid, config: {bar: {width: 0.2}}
+    * name: "bar-width-wide", data: \mid, config: {bar: {width: 3}}
+    * name: "link-curve", data: \mid, config: {link: {style: \curve}}
+    * name: "link-straight", data: \mid, config: {link: {style: \straight}}
+    * name: "link-none", data: \mid, config: {link: {style: \none}}
+    * name: "link-width", data: \mid, config: {link: {width: 3}}
+    * name: "label-color", data: \mid, config: {label: {color: \#2266aa}}
+    * name: "label-follow-bar", data: \mid, config: {label: {follow-bar: true}}
+    * name: "label-content-value", data: \mid, config: {label: {show-name: true, show-percent: false, show-value: true, value-format: ','}}
+    * name: "label-content-all", data: \mid, config: {label: {show-value: true}}
+    * name: "label-format", data: \mid, config: {label: {format: '.0%'}}
+    * name: "label-left", data: \mid, config: {label: {position: \left}}
+    * name: "label-left-curve", data: \mid, config: {label: {position: \left}, link: {style: \curve}}

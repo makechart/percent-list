@@ -1,5 +1,19 @@
 # Change Logs
 
+## v0.1.0
+
+ - add appearance options. all defaults keep the current look, so existing snapshots are unchanged:
+   - `bar.gap` ( gap between bars, default 1 ), `bar.radius` ( corner radius, default 0 ),
+     `bar.width` ( share of the free width for the bar column, relative to the labels, default 1 )
+   - `link.style` ( `elbow` / `curve` / `straight` / `none`, default `elbow`, the current polyline ), `link.width` ( default 1 )
+   - `label.show-name` / `label.show-percent` / `label.show-value`: what goes in a label ( default name and share )
+   - `label.format` now takes effect: number format of the share, applied to a ratio from 0 to 1 ( default `.1%`, same output as before );
+     `label.value-format` for the value ( default empty, as is )
+   - `label.position` ( `right` / `left` ), `label.color` ( default `currentColor` ) and `label.follow-bar` ( use the bar color for the label )
+ - add `tabinfo` for the `bar`, `link` and `label` sections
+ - add style presets ( `styles` ): default, cards, straight, swatch, ribbon. palette tags still decide the colors of tagged items
+ - add test cases for each style ( `style-<id>`, with palette tags too ) and for each new option
+
 ## v0.0.6
 
  - fix bug: without palette tags, the 5 position bands got interpolated colors that changed with the number of items, because names had taken the palette colors first. the bands now use the first 5 palette colors; with tags, colors are assigned to names in order on every draw ( also when only the palette changes ). refresh the lock ( @plotdb/chart 3.19.0: names skip colors reserved by tags ). palette tags still decide the colors of the tagged items. snapshots updated

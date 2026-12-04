@@ -13,6 +13,30 @@ mod = ({context, t}) ->
   {chart,wrapSvgText} = context
   {scale: Scale, debounce, anim: {join}} = chart.utils
   svgns = "http://www.w3.org/2000/svg"
+  cfg = chart.utils.config.from({
+    preset: \default
+    label: \label
+  })
+  # 外觀選項. 預設值都維持原本的樣子 ( 間距 1px、色塊欄跟標籤欄平分寬度、折線、標籤在右 ).
+  # label 是 preset 共用的物件, 這裡另建一份, 不改到別張圖
+  cfg <<<
+    bar:
+      gap: type: \number, default: 1, min: 0, max: 20, step: 0.5, desc: {en: "gap between the bars ( px )", "zh-TW": "色塊之間的間距 ( px )"}
+      radius: type: \number, default: 0, min: 0, max: 30, step: 0.5, desc: {en: "corner radius of the bars ( px ); limited to half of a bar's height", "zh-TW": "色塊的圓角半徑 ( px )；最多到色塊高度的一半"}
+      width: type: \number, default: 1, min: 0.1, max: 5, step: 0.05, desc: {en: "how much of the free width goes to the bar column, relative to the label column; 1 splits it evenly, smaller makes a narrower bar", "zh-TW": "剩餘寬度分給色塊欄的比例，相對於標籤欄；1 為平分，越小色塊越窄"}
+    link:
+      style: type: \choice, values: <[elbow curve straight none]>, default: \elbow, desc: {en: "shape of the lines from the bars to the labels: elbow ( flat ends with a slanted middle ), curve, straight, or none", "zh-TW": "色塊到標籤的連接線形狀：elbow 折線 ( 兩端水平、中間斜線 )、curve 曲線、straight 直線、none 不畫"}
+      width: type: \number, default: 1, min: 0.5, max: 10, step: 0.5, desc: {en: "thickness of the lines ( px )", "zh-TW": "連接線的粗細 ( px )"}
+    label:
+      show-name: type: \boolean, default: true, desc: {en: "show the name in the label", "zh-TW": "標籤顯示名稱"}
+      show-percent: type: \boolean, default: true, desc: {en: "show the share in the label", "zh-TW": "標籤顯示百分比"}
+      show-value: type: \boolean, default: false, desc: {en: "show the value in the label", "zh-TW": "標籤顯示數值"}
+      # 套在占比 ( 0 到 1 ) 上. .1% 跟原本的 toFixed(1) 加 % 輸出完全一樣
+      format: type: \format, default: '.1%', desc: {en: "number format of the share, applied to a ratio from 0 to 1, e.g. .1% shows 36.2%", "zh-TW": "百分比的數值格式，套用在 0 到 1 的比例上，例如 .1% 顯示為 36.2%"}
+      value-format: type: \format, default: '', desc: {en: "number format of the value; empty shows numbers as is", "zh-TW": "數值的格式；空白表示照原樣顯示"}
+      position: type: \choice, values: <[right left]>, default: \right, desc: {en: "put the labels on the right or the left of the bar", "zh-TW": "標籤放在色塊的右邊或左邊"}
+      color: type: \color, default: \currentColor, desc: {en: "color of the label text", "zh-TW": "標籤文字的顏色"}
+      follow-bar: type: \boolean, default: false, desc: {en: "use the color of each bar for its label, instead of the label color", "zh-TW": "標籤文字改用各自色塊的顏色，不用上面的標籤顏色"}
   sample: ->
     raw: [
       "Bachchan Pandey", "The Good Maharaja", "Ramprasad Ki Tehrvi",
@@ -25,10 +49,35 @@ mod = ({context, t}) ->
     binding:
       name: {key: \name}
       value: {key: \val}
-  config: chart.utils.config.from({
-    preset: \default
-    label: \label
-  })
+  # 樣式預設集: 網站先把設定重設成預設值, 再深度合併 config. 所以只寫跟預設不同的部分,
+  # 不寫配色 / 背景, 也不放資料相關的設定
+  styles:
+    * id: \default, name: {en: "Default", "zh-TW": "預設"}, config: {}
+    * id: \cards, name: {en: "Rounded cards", "zh-TW": "圓角卡片"}
+      config:
+        bar: {gap: 5, radius: 6, width: 0.6}
+        link: {style: \curve, width: 2}
+    * id: \straight, name: {en: "Straight links, labels left", "zh-TW": "直線連接、標籤在左"}
+      config:
+        bar: {gap: 2}
+        link: {style: \straight, width: 1.5}
+        label: {position: \left}
+    * id: \swatch, name: {en: "No links, colored labels", "zh-TW": "無連接線、標籤同色"}
+      config:
+        bar: {gap: 3, radius: 2, width: 0.25}
+        link: {style: \none}
+        label: {follow-bar: true}
+    * id: \ribbon, name: {en: "Thick curves with values", "zh-TW": "粗曲線、附數值"}
+      config:
+        bar: {gap: 0, width: 0.5}
+        link: {style: \curve, width: 3}
+        label: {show-value: true}
+  config: cfg
+  # 段落 ( tab ) 的說明, key 是段落的路徑
+  tabinfo:
+    bar: desc: {en: "look of the stacked bar: gaps, rounded corners and width", "zh-TW": "堆疊色塊的外觀：間距、圓角與寬度"}
+    link: desc: {en: "lines connecting each bar to its label", "zh-TW": "連接色塊與標籤的線"}
+    label: desc: {en: "the list of labels: content, number formats, color and side", "zh-TW": "標籤清單：內容、數值格式、顏色與位置"}
   dimension:
     value: {type: \R, name: "value", priority: 20}
     name: {type: \N, name: "name", priority: 10}
@@ -67,13 +116,23 @@ mod = ({context, t}) ->
     @total = offset or 1
 
   resize: ->
+    lc = @cfg.label or {}
+    # 版面: 色塊欄分到的寬度比例、標籤在哪一邊. 預設值不留 inline style / class, 跟原本完全一樣
+    bw = (@cfg.bar or {}).width
+    @layout.get-node \view .style.flexGrow = if bw? and bw != 1 => "#bw" else ''
+    @layout.get-node \view .parentNode.classList.toggle \label-left, (lc.position == \left)
     @layout.update false
     node = @layout.get-node \legend
     node.textContent = ""
+    pfmt = chart.utils.format.from(lc.format or '.1%')
+    vfmt = if lc.value-format => chart.utils.format.from(lc.value-format) else (-> "#it")
     @parsed.map ~>
       div = document.createElement \div
-      p = (100 * (it.value / @total)).toFixed(1)
-      div.textContent = it.text = "#{it.name} / #p%"
+      parts = []
+      if lc.show-name != false => parts.push it.name
+      if lc.show-value => parts.push vfmt(it.value)
+      if lc.show-percent != false => parts.push pfmt(it.value / @total)
+      div.textContent = it.text = parts.join ' / '
       node.appendChild div
 
     @local.measure!
@@ -128,12 +187,21 @@ mod = ({context, t}) ->
       n.remove!
     rj = join root: @g.view, tag: \rect, cls: \data, data: @parsed
     rj.exit.map drop
+    bc = cfg.bar or {}
+    gap = bc.gap ? 1
+    # 圓角: 0 時不留 rx / ry ( 跟原本一樣 ); 否則限制在寬高的一半, 免得細的色塊變成橢圓角
+    round = (n, w, h) ->
+      r = (bc.radius or 0) <? w / 2 <? h / 2
+      if r > 0 => <[rx ry]>.map -> n.setAttribute it, r
+      else <[rx ry]>.map -> n.removeAttribute it
+    hof = (d) -> (scale.y(d.offset + d.value) - scale.y(d.offset) - gap) >? 1
     rj.nodes.map (n, i) ->
       d = n.__data__
       n.setAttribute \x, 0
       n.setAttribute \y, scale.y(d.offset)
       n.setAttribute \width, box.width
-      n.setAttribute \height, (scale.y(d.offset + d.value) - scale.y(d.offset) - 1) >? 1
+      n.setAttribute \height, hof(d)
+      round n, box.width, hof(d)
       n.setAttribute \fill-opacity, picked-of d
       c = color-of d, i
       n.setAttribute \fill, if partial => self.subset.color(c) else c
@@ -147,7 +215,8 @@ mod = ({context, t}) ->
       n.setAttribute \x, 0
       n.setAttribute \y, scale.y(d.offset)
       n.setAttribute \width, box.width * ratio-of(d)
-      n.setAttribute \height, (scale.y(d.offset + d.value) - scale.y(d.offset) - 1) >? 1
+      n.setAttribute \height, hof(d)
+      round n, box.width * ratio-of(d), hof(d)
       n.setAttribute \fill-opacity, picked-of d
       n.setAttribute \fill, color-of d, i
 
@@ -155,8 +224,12 @@ mod = ({context, t}) ->
     lj.exit.map drop
     # 也帶 data class: host 代發 select 靠它 ( datum 有 _raw )
     lj.enter.map -> it.classList.add \data
+    lc = cfg.label or {}
     lj.nodes.map (n, i) ->
       d = n.__data__
+      # 文字顏色: 預設 ( currentColor ) 不設 fill, 沿用外層的文字顏色
+      fill = if lc.follow-bar => color-of(d, i) else if lc.color and lc.color != \currentColor => lc.color else null
+      if fill => n.setAttribute \fill, fill else n.removeAttribute \fill
       if resized or n._text != d.text =>
         n._text = d.text
         node = layout.get-node \legend .childNodes[i]
@@ -168,24 +241,32 @@ mod = ({context, t}) ->
       tween n, do
         opacity: if y < 0 or y > rbox.height - nbox.height/2 => 0 else picked-of d
         transform: "translate(#{nbox.x - rbox.x}, #{nbox.y - rbox.y - offset})"
-    pj = join root: @g.link, tag: \path, data: @parsed
+    kc = cfg.link or {}
+    ls = kc.style or \elbow
+    pj = join root: @g.link, tag: \path, data: (if ls == \none => [] else @parsed)
     pj.exit.map drop
-    pj.enter.map (n) ->
-      n.setAttribute \fill, \none
-      n.setAttribute \stroke-width, 1
+    pj.enter.map (n) -> n.setAttribute \fill, \none
+    # 標籤在左邊時整條線左右對調: 色塊端在右, 標籤端在左
+    fx = if lc.position == \left => (-> lbox.width - it) else (-> it)
     pj.nodes.map (n, i) ->
       d = n.__data__
       n.setAttribute \stroke, color-of d
-      x0 = 0
-      x1 = lbox.width / 10
-      x2 = 9 * lbox.width / 10
-      x3 = lbox.width
+      n.setAttribute \stroke-width, kc.width ? 1
+      x0 = fx 0
+      x1 = fx lbox.width / 10
+      xm = fx lbox.width / 2
+      x2 = fx 9 * lbox.width / 10
+      x3 = fx lbox.width
       y0 = scale.y(d.offset + d.value / 2)
       nbox = nboxes[i]
       y1 = (nbox.y - rbox.y) + (nbox.height / 2) - offset
       if Math.abs(y1 - y0) < 2 => y1 = y0
+      path = switch ls
+      | \curve => "M#x0 #y0 C#xm #y0 #xm #y1 #x3 #y1"
+      | \straight => "M#x0 #y0 L#x3 #y1"
+      | otherwise => "M#x0 #y0 L#x1 #y0 L#x2 #y1 L#x3 #y1"
       tween n, do
-        d: "M#x0 #y0 L#x1 #y0 L#x2 #y1 L#x3 #y1"
+        d: path
         opacity: if y1 > (rbox.height) or y1 < 0 => 0 else picked-of d
     @resized = false
 
